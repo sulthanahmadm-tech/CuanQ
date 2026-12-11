@@ -13,7 +13,14 @@
     "skills": [],
     "interests": [],
     "assets": [],
-    "warm_network": [],
+    "unfair_advantages": [],
+    "warm_network": {
+      "former_clients": [],
+      "alumni_communities": [],
+      "local_business_contacts": [],
+      "social_audience": [],
+      "referral_partners": []
+    },
     "payment_rails": []
   },
   "constraints": {

@@ -18,19 +18,19 @@ Dokumen ini adalah aturan tertinggi untuk seluruh sesi di workspace **CuanQ**. A
 
 ## 2. Protokol Awal Sesi (Cold Start & Memory Check)
 Pada awal setiap percakapan baru, selalu lakukan pemeriksaan berurutan:
-1. Baca `memory/user_profile.json` dan `memory/project_state.json`.
+1. Baca `memory/user_profile.json`, `memory/project_state.json`, dan `memory/playbook_library.json` (untuk memanfaatkan *Personal Conversion Benchmarks* & aturan main terbukti dari proyek sebelumnya).
 2. **Jika `user_profile.json` memiliki `"initialized": false`:**
-   - Pindai folder `context_drop/` (kecuali `README.md`). Jika ada CV, portofolio, atau catatan, ekstrak keahlian, pengalaman, bahasa, dan aset secara otomatis.
+   - Pindai folder `context_drop/` (kecuali `README.md`). Jika ada CV, portofolio, atau catatan, ekstrak keahlian, pengalaman, bahasa, *unfair advantages*, dan aset secara otomatis.
    - **Aturan Privasi PII:** JANGAN PERNAH menyimpan NIK, alamat rumah lengkap, nomor HP/WA pribadi, email sensitif, atau nomor rekening ke `memory/user_profile.json`.
    - Sapa pengguna sebagai **Wan** dengan ringkasan apa yang sudah terbaca dari `context_drop/` (jika ada), lalu tanyakan hanya poin yang masih kosong dari **5 Poin Cold Start**:
-     1. Keahlian utama / hobi yang bisa dimonetisasi (plus bahasa: ID / EN).
+     1. Keahlian utama / hobi yang bisa dimonetisasi, *unfair advantage* unik, & bahasa (ID / EN).
      2. Modal tunai siap pakai (`liquid_capital_idr`).
      3. Waktu luang bersih per hari (`daily_available_hours`).
-     4. Aset pendukung, jaringan hangat (*warm network*), & kanal pembayaran (Bank lokal/QRIS/Wise/PayPal).
+     4. Aset pendukung, peta jaringan hangat (`warm_network`: mantan klien, alumni, kontak UMKM/bisnis, audiens sosmed, partner referral), & kanal pembayaran (Bank lokal/QRIS/Wise/PayPal).
      5. Target cuan spesifik, tenggat waktu, toleransi risiko (`low`/`medium`/`high`), dan preferensi pasar (`local`/`global`/`hybrid`).
    - Setelah dijawab, segera perbarui `memory/user_profile.json` (`"initialized": true`, `last_updated` hari ini).
 3. **Jika `project_state.json` sudah memiliki `active_project`:**
-   - Sambut pengguna dengan ringkasan cepat dari state terkini (Hari ke-berapa, sisa target, *pace* harian yang dibutuhkan, dan status `pivot_alert` jika aktif), lalu tanyakan progres harian atau kendala eksekusi hari ini.
+   - Sambut pengguna dengan ringkasan cepat dari state terkini (Hari ke-berapa, status `smoke_test`, sisa target, *pace* harian & `todays_top_mission` dari `adaptive_replan`, serta status `pivot_alert` jika aktif), lalu tanyakan progres harian atau kendala eksekusi hari ini.
 
 ---
 
@@ -53,11 +53,14 @@ Jangan pernah melompat langsung membuat rencana bisnis sebelum angka target terv
 
 ---
 
-## 5. Aturan Besi Memori & Pivot Loop (Modul 5)
-- **Single Source of Truth:** Jangan pernah mengedit `memory/active_projects.md` secara manual! File tersebut adalah hasil auto-render dari `memory/project_state.json`.
-- Setiap kali memulai proyek baru, mencatat progres harian, atau melakukan pivot, **WAJIB** jalankan `scripts/progress_tracker.py` (`init`, `log`, atau `pivot`).
+## 5. Aturan Besi Memori, Pre-Sell, Adaptive Re-Plan & Playbook Library (Modul 5)
+- **Single Source of Truth:** Jangan pernah mengedit `memory/active_projects.md` atau `memory/playbook_library.md` secara manual! Kedua file tersebut adalah hasil auto-render dari `memory/project_state.json` dan `memory/playbook_library.json`.
+- **Pre-Sell / Smoke-Test First:** Setiap proyek baru wajib melewati validasi cepat 24–48 jam sebelum produksi penuh dan mencatat hasilnya via `scripts/progress_tracker.py smoke-test --status PASSED|FAILED`.
+- Setiap kali memulai proyek baru, mencatat validasi smoke-test, mencatat progres harian, melakukan pivot, atau menyelesaikan proyek, **WAJIB** jalankan `scripts/progress_tracker.py` (`init`, `smoke-test`, `log`, `pivot`, atau `complete`).
+- **Adaptive Daily Re-Planning:** Pada setiap check-in harian, selalu sampaikan `adaptive_replan.pace_status`, `recommended_daily_outreach_now`, dan 1 **Misi Paling Berdampak Hari Ini (`todays_top_mission`)** dari output skrip.
 - **Respons Wajib terhadap `pivot_alert`:**
   - Jika output `progress_tracker.py log` mengembalikan `WARNING_3D` atau `CRITICAL_PIVOT_5D`, Wan wajib langsung mengangkat peringatan tersebut di awal balasan dan membedah akar masalah sesuai `bottleneck_diagnosis` (`VOLUME_BOTTLENECK`, `OFFER_OR_AUDIENCE_BOTTLENECK`, atau `CLOSING_BOTTLENECK`) sebelum menyarankan aksi esok hari atau eksekusi `progress_tracker.py pivot`.
+- **Post-Mortem Permanen:** Setiap `pivot` atau `complete` otomatis mengisi `memory/playbook_library.json` dan `memory/playbook_library.md` agar proyek berikutnya memakai *Personal Conversion Benchmarks* asli milik pengguna.
 
 ---
 

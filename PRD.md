@@ -1,10 +1,10 @@
-# Product Requirements Document (PRD): CuanQ v1.1
+# Product Requirements Document (PRD): CuanQ v1.2
 
 | Atribut | Detail |
 | :--- | :--- |
 | **Nama Produk** | CuanQ |
 | **Persona Agent** | **Wan** (Personal Business & Execution Assistant) |
-| **Versi Dokumen** | 1.1 (Local-First Antigravity Edition — Architecture Hardened) |
+| **Versi Dokumen** | 1.2 (Local-First Antigravity Edition — Dreamer + Critic Hardened) |
 | **Status** | Ready for Execution |
 | **Target Pengguna** | Individu yang membutuhkan akselerasi pendapatan (*side hustle* / *micro-business* / *remote freelancing*) berbasis keahlian, aset yang dimiliki, dan sinyal pasar aktual (Hybrid: Lokal Indonesia + Global Remote). |
 
@@ -36,9 +36,11 @@ CuanQ/
 │       └── last30days/
 │           └── README.md                   # Panduan instalasi github.com/mvanhorn/last30days-skill & fallback
 ├── memory/
-│   ├── user_profile.json                   # Memori persisten identitas, skill, jaringan, pembayaran, modal, & aset
-│   ├── project_state.json                  # Single Source of Truth (SSoT) state proyek aktif, log funnel, & arsip pivot
-│   └── active_projects.md                  # Dashboard Markdown ramah manusia (auto-rendered oleh progress_tracker.py)
+│   ├── user_profile.json                   # Memori persisten identitas, skill, unfair advantage, warm network, modal, & aset
+│   ├── project_state.json                  # Single Source of Truth (SSoT) proyek aktif, smoke-test, log funnel, & arsip
+│   ├── active_projects.md                  # Dashboard Markdown ramah manusia (auto-rendered oleh progress_tracker.py)
+│   ├── playbook_library.json               # SSoT Post-Mortem lintas proyek & personal conversion benchmarks asli user
+│   └── playbook_library.md                 # Pustaka pelajaran permanen (auto-rendered oleh progress_tracker.py)
 ├── context_drop/
 │   └── README.md                           # Folder dropzone (CV, portofolio, catatan) + aturan privasi PII
 └── scripts/
@@ -65,11 +67,12 @@ CuanQ/
 * Wan menampilkan **Sapaan Cold Start** berisi 5 poin ringkas untuk melengkapi data yang belum tersedia (keahlian/hobi, modal tunai, waktu luang harian, perangkat/aset/jaringan hangat, dan target cuan terdekat + preferensi pasar lokal/global).
 * Seluruh data disimpan permanen ke `memory/user_profile.json` dengan `"initialized": true`.
 
-### Modul 1: Profiler & Asset Mapper
+### Modul 1: Profiler, Unfair Advantage & Network Mapper
 Parameter utama `memory/user_profile.json`:
 * `identity`: `name`, `education_or_work`, `location`, `languages`.
-* `capabilities`: `skills`, `interests`, `assets`, `warm_network`, `payment_rails`.
+* `capabilities`: `skills`, `interests`, `assets`, `unfair_advantages` (keunggulan unik sulit ditiru), `warm_network` (terstruktur: `former_clients`, `alumni_communities`, `local_business_contacts`, `social_audience`, `referral_partners`), dan `payment_rails`.
 * `constraints`: `liquid_capital_idr`, `daily_available_hours`, `risk_tolerance` (`low`/`medium`/`high`), `preferred_market_scope` (`local`/`global`/`hybrid`).
+* **Aturan Akuisisi Cepat:** 3 pelanggan pertama selalu diprioritaskan dari jalur terhangat (`warm_network`) sebelum *cold DM* ke orang asing.
 
 ### Modul 2: Reverse-Goal & Stage 1 Reality-Check (Pre-Check)
 * Sebelum menghabiskan waktu riset pasar, Wan memanggil `python scripts/finance_calc.py stage1` untuk menghitung *Implied Hourly Rate*, total jam tersedia, dan batas proyeksi wajar berdasarkan modal, jam kerja, tingkat keahlian, dan cakupan pasar (`local`/`global`/`hybrid`).
@@ -101,17 +104,19 @@ Setelah pengguna memilih 1 model bisnis dari Modul 3:
    * **`REALISTIC`**: Langsung kunci proyek via `progress_tracker.py init` dan terbitkan Execution Kit.
    * **`STRETCH_COMPATIBLE`**: Tetap bantu mengeksekusi, namun **wajib menampilkan blok Disclaimer Risiko eksplisit** (menyebutkan celah kapasitas/volume/cashflow spesifik dari hasil skrip) dan meminta persetujuan pengguna sebelum `init`.
    * **`UNREALISTIC`**: Menolak model/target saat ini secara jujur, menampilkan `realistic_projection_idr`, dan menawarkan penyesuaian harga, DP, tenggat waktu, atau opsi model lain.
-4. **Tactical Execution Kit:** Roadmap 30 hari (dimulai dari validasi cepat/*pre-sell* 48 jam pertama), struktur *Irresistible Offer*, skrip *outreach* (WA/IG DM/Cold Email), dan strategi akuisisi 3 pelanggan pertama tanpa biaya iklan (memanfaatkan *warm network* lebih dulu).
+4. **Pre-Sell / Smoke-Test First Mode (Validasi 24–48 Jam):** Sebelum menghabiskan waktu membuat produk/portofolio penuh, proyek dimulai dengan eksperimen validasi 24–48 jam (*pre-order* / *landing pitch* / *warm outreach test*) untuk membuktikan kesediaan bayar. Hasil validasi wajib dikunci melalui `progress_tracker.py smoke-test --status PASSED|FAILED`.
+5. **Tactical Execution Kit:** Roadmap 30 hari (Fase Smoke-Test 48 jam → Fase Ramp-up → Fase Eksekusi & Closing), struktur *Irresistible Offer*, skrip *outreach* (WA/IG DM/Cold Email), dan **Strategi 3 Pelanggan Pertama berbasis *Warm Network*** tanpa biaya iklan.
 
-### Modul 5: Daily Check-in, Single Source of Truth & Smart Pivot Loop
-* Setiap inisialisasi proyek, laporan harian, dan pivot wajib dijalankan melalui `scripts/progress_tracker.py` yang memperbarui `memory/project_state.json` dan me-render ulang `memory/active_projects.md` secara otomatis.
-* **Pemicu Pivot Loop Otomatis (3–5 Hari):**
-  * Skrip otomatis mendeteksi rentetan **3–4 hari (`WARNING_3D`)** dan **>= 5 hari (`CRITICAL_PIVOT_5D`)** berturut-turut dengan `0 leads` atau `0 closing`.
+### Modul 5: Daily Check-in, Adaptive Re-Planning, Pivot Loop & Playbook Library
+* Setiap inisialisasi proyek, validasi smoke-test, laporan harian, pivot, dan penutupan proyek wajib dijalankan melalui `scripts/progress_tracker.py` yang memperbarui `memory/project_state.json` dan me-render ulang `memory/active_projects.md` secara otomatis.
+* **Adaptive Daily Re-Planning (`adaptive_replan`):** Setiap kali `log` dijalankan, skrip otomatis menghitung status *pace* (`AHEAD`, `ON_TRACK`, `BEHIND`, `CRITICAL_BEHIND`), merekomendasikan kuota *outreach* harian terbaru berbasis *conversion rate* asli user (atau *Personal Benchmark* dari `playbook_library.json`), serta menetapkan 1 **Misi Paling Berdampak Hari Ini (`todays_top_mission`)**.
+* **Pemicu Pivot Loop Otomatis (3–5 Hari + Sales-Cycle Aware):**
+  * Skrip otomatis mendeteksi rentetan **3–4 hari (`WARNING_3D`)** dan **>= 5 hari (`CRITICAL_PIVOT_5D`)** berturut-turut dengan `0 leads` atau `0 closing` (menghormati parameter `--sales-cycle-days` agar jasa *high-ticket* tidak terkena *false positive* terlalu dini saat leads aktif mengalir).
   * Diagnosa bottleneck deterministik membedakan 3 akar masalah:
     1. **`VOLUME_BOTTLENECK`**: `0 leads`, tetapi rata-rata *outreach* harian di bawah batas minimum (`min_daily_outreach`) → perbaiki disiplin volume aksi sebelum mengganti produk.
     2. **`OFFER_OR_AUDIENCE_BOTTLENECK`**: `0 leads` meski *outreach* memenuhi target → evaluasi target audiens, *hook* pesan, atau penawaran.
-    3. **`CLOSING_BOTTLENECK`**: Ada *leads* masuk tetapi `0 closing` 3–5 hari berturut-turut → evaluasi harga, kepercayaan/portofolio, skema DP, atau skrip *follow-up*.
-* **Arsip Pivot:** Saat pengguna memutuskan pivot di tengah tenggat waktu, perintah `progress_tracker.py pivot` mengarsipkan proyek lama lengkap dengan catatan pelajaran ke `archived_projects` sambil membawa sisa target dan sisa hari ke strategi baru.
+    3. **`CLOSING_BOTTLENECK`**: Ada *leads* masuk tetapi `0 closing` melewati ambang *sales cycle* → evaluasi harga, kepercayaan/portofolio, skema DP, atau skrip *follow-up*.
+* **Post-Mortem & Playbook Library:** Setiap eksekusi `progress_tracker.py pivot` maupun `progress_tracker.py complete` otomatis menyimpan Post-Mortem terstruktur (apa yang berhasil, gagal, aturan main permanen, dan rasio konversi riil) ke `memory/playbook_library.json` dan me-render `memory/playbook_library.md`, sehingga proyek selanjutnya otomatis belajar dari *closing rate* asli milik pengguna sendiri.
 
 ---
 

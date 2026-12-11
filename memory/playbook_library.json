@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.2",
+  "last_updated": "",
+  "personal_benchmarks": {
+    "total_projects_recorded": 0,
+    "completed_projects": 0,
+    "pivoted_projects": 0,
+    "cumulative_net_income_idr": 0,
+    "cumulative_outreach": 0,
+    "cumulative_leads": 0,
+    "cumulative_closings": 0,
+    "avg_outreach_to_lead_pct": 0.0,
+    "avg_lead_to_close_pct": 0.0,
+    "avg_outreach_to_close_pct": 0.0,
+    "avg_net_income_per_outreach_idr": 0
+  },
+  "entries": []
+}

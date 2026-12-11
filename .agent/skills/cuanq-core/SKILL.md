@@ -115,9 +115,9 @@ python scripts/finance_calc.py stage2 `
   > ⚠️ **DISCLAIMER RISIKO (`STRETCH_COMPATIBLE`)**
   > Target ini secara teknis kompatibel dengan keahlian/asetmu, namun masuk kategori agresif karena: [salin alasan spesifik dari `risk_warnings`]. CuanQ akan tetap membantumu mengeksekusi rencana terbaik, namun hasil akhir sangat bergantung pada disiplin *outreach* harian dan *closing rate* aktual di lapangan. Ketik setuju jika ingin mengunci target ini.
 - **`REALISTIC`** (atau **`STRETCH_COMPATIBLE`** setelah user menyetujui disclaimer):
-  1. Kunci proyek ke Single Source of Truth via `progress_tracker.py init`:
+  1. Kunci proyek ke Single Source of Truth via `progress_tracker.py init` (lengkapi `--smoke-test-hours 48` & `--sales-cycle-days`):
      ```powershell
-     python scripts/progress_tracker.py init `
+     uv run python scripts/progress_tracker.py init `
        --goal "Beli HP Baru" `
        --target-idr 13000000 `
        --deadline-days 30 `
@@ -127,23 +127,31 @@ python scripts/finance_calc.py stage2 `
        --market-scope local `
        --unit-margin-idr 2200000 `
        --ramp-up-days 5 `
-       --min-daily-outreach 10
+       --min-daily-outreach 10 `
+       --sales-cycle-days 3 `
+       --smoke-test-hours 48 `
+       --smoke-test-goal "Minimal 3 balasan tertarik atau 1 komitmen DP sebelum bikin portofolio penuh"
      ```
   2. Terbitkan **Tactical Execution Kit**:
      - Ringkasan Unit Economics & Capacity Check (100% angka dari `stage2`).
-     - **Validasi 48 Jam Pertama (*Smoke Test / Pre-Sell*)**: Langkah membuktikan minat bayar sebelum produksi penuh.
-     - **Roadmap 30 Hari**: Fase Ramp-up (Hari 1–N) dan Fase Eksekusi & Closing.
-     - **Marketing & Outreach Kit**: *Irresistible Offer*, skrip pesan WA/IG DM/Cold Email, dan rencana akuisisi 3 pelanggan pertama dari `warm_network` + *cold outreach* tanpa iklan berbayar.
+     - **Mode Pre-Sell / Smoke-Test 24–48 Jam:** Skrip validasi singkat (*pre-order* / *pitch test*) untuk membuktikan orang mau bayar sebelum produksi penuh. Setelah tes selesai, kunci hasilnya via:
+       ```powershell
+       uv run python scripts/progress_tracker.py smoke-test `
+         --status PASSED `
+         --evidence "4 UMKM tertarik, 1 sudah transfer DP Rp1.250.000"
+       ```
+     - **Roadmap 30 Hari**: Fase Smoke-Test (48 jam) → Fase Ramp-up (Hari 1–N) → Fase Eksekusi & Closing.
+     - **Warm-First Marketing & Outreach Kit**: *Irresistible Offer*, skrip pesan WA/IG DM/Cold Email, dan **Peta Akuisisi 3 Pelanggan Pertama** yang memanfaatkan `capabilities.warm_network` (`former_clients`, `alumni_communities`, `local_business_contacts`, `referral_partners`) dan `unfair_advantages` sebelum *cold outreach*.
 
 ---
 
-## Modul 5: Daily Check-in, Progress Memory & Smart Pivot Loop
+## Modul 5: Daily Check-in, Adaptive Re-Plan, Pivot Loop & Playbook Library
 
 ### Langkah 5.1 — Pencatatan Progres Harian (Wajib via CLI)
 Setiap kali pengguna melaporkan aktivitas hariannya, jalankan:
 
 ```powershell
-python scripts/progress_tracker.py log `
+uv run python scripts/progress_tracker.py log `
   --day 1 `
   --action "Kirim 12 pesan penawaran ke pemilik UMKM di jaringan hangat" `
   --outreach 12 `
@@ -154,23 +162,35 @@ python scripts/progress_tracker.py log `
   --notes "1 prospek minta contoh portofolio besok"
 ```
 
-Skrip otomatis memperbarui `memory/project_state.json` dan me-render ulang `memory/active_projects.md`. **Jangan pernah mengedit `active_projects.md` secara manual.**
+Skrip otomatis memperbarui `memory/project_state.json`, menghitung **`adaptive_replan`** (`pace_status`, `recommended_daily_outreach_now`, dan `todays_top_mission`), mengecek `pivot_alert`, dan me-render ulang `memory/active_projects.md`. **Jangan pernah mengedit `active_projects.md` atau `playbook_library.md` secara manual.**
 
-### Langkah 5.2 — Penanganan Pemicu Pivot Loop (`pivot_alert`)
-Periksa field `pivot_alert` pada output JSON `progress_tracker.py log`:
+### Langkah 5.2 — Penanganan Pemicu Pivot Loop (`pivot_alert`) & Post-Mortem
+Periksa field `pivot_alert` dan `adaptive_replan` pada output JSON `progress_tracker.py log`:
+- Selalu tampilkan **`todays_top_mission`** dan **`recommended_daily_outreach_now`** sebagai panduan aksi paling berdampak untuk besok/hari ini.
 - Jika `trigger_level` adalah `WARNING_3D` (3–4 hari berturut-turut) atau `CRITICAL_PIVOT_5D` (>= 5 hari berturut-turut):
   - **`VOLUME_BOTTLENECK`**: Tegur dengan suportif bahwa volume *outreach* masih di bawah target harian minimum (`min_daily_outreach`). Jangan ganti ide bisnis dulu — perbaiki rutinitas & skrip singkat agar volume tercapai besok.
   - **`OFFER_OR_AUDIENCE_BOTTLENECK`**: Volume sudah cukup tetapi `0 leads`. Bedah ulang target audiens, sudut pandang masalah (*hook*), dan nilai penawaran.
-  - **`CLOSING_BOTTLENECK`**: Ada *leads* tetapi `0 closing`. Audit keberatan harga, bukti sosial/portofolio, skema DP/garansi risiko, dan skrip *follow-up*.
-- Jika pengguna sepakat berganti strategi/model bisnis di tengah tenggat waktu, jalankan perintah pivot agar histori proyek lama terarsip rapi dan sisa target tetap terhitung akurat:
+  - **`CLOSING_BOTTLENECK`**: Ada *leads* tetapi `0 closing` melewati ambang `--sales-cycle-days`. Audit keberatan harga, bukti sosial/portofolio, skema DP/garansi risiko, dan skrip *follow-up*.
+- Jika pengguna sepakat berganti strategi/model bisnis di tengah tenggat waktu, jalankan perintah `pivot` (otomatis mengarsipkan proyek lama **dan** menyimpan Post-Mortem permanen ke `memory/playbook_library.json` & `.md`):
   ```powershell
-  python scripts/progress_tracker.py pivot `
+  uv run python scripts/progress_tracker.py pivot `
     --reason "0 leads setelah 5 hari dengan 60 outreach di niche A" `
+    --what-worked "Pesan singkat 3 kalimat dapat reply rate 20% dari kontak alumni" `
     --lessons "Audiens niche A terlalu sensitif harga; geser ke B2B" `
+    --playbook-rule "Selalu uji penawaran via kontak alumni sebelum cold DM massal" `
     --new-business-model "Jasa Audit & Optimasi Katalog Shopee" `
     --unit-margin-idr 1500000 `
     --reality-status REALISTIC `
     --market-scope local `
     --ramp-up-days 2 `
-    --min-daily-outreach 10
+    --min-daily-outreach 10 `
+    --sales-cycle-days 3
+  ```
+- Jika proyek selesai atau target tercapai, tutup proyek melalui `complete` agar *Personal Conversion Benchmarks* dan aturan playbook tersimpan permanen:
+  ```powershell
+  uv run python scripts/progress_tracker.py complete `
+    --summary "Target Rp13jt tercapai pada Hari 24" `
+    --what-worked "Pre-sell 48 jam via jaringan alumni dan DP 50% di muka" `
+    --what-failed "Cold DM Instagram tanpa portofolio mini menghasilkan 0 leads" `
+    --playbook-rule "Mulai setiap proyek dengan 10 kontak warm network + bukti mini 1 halaman"
   ```
