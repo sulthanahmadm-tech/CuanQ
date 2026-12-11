@@ -1,0 +1,25 @@
+{
+  "initialized": false,
+  "last_updated": "",
+  "identity": {
+    "name": "",
+    "education_or_work": "",
+    "location": "",
+    "languages": [
+      "id"
+    ]
+  },
+  "capabilities": {
+    "skills": [],
+    "interests": [],
+    "assets": [],
+    "warm_network": [],
+    "payment_rails": []
+  },
+  "constraints": {
+    "liquid_capital_idr": 0,
+    "daily_available_hours": 0,
+    "risk_tolerance": "low",
+    "preferred_market_scope": "hybrid"
+  }
+}

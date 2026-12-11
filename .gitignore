@@ -1,0 +1,20 @@
+# Environment & secrets
+.env
+.env.*
+credentials.json
+token.json
+
+# Personal dropzone files (keep README.md only)
+context_drop/*
+!context_drop/README.md
+
+# Temporary research & scratch outputs
+.tmp/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# OS files
+.DS_Store
+Thumbs.db
