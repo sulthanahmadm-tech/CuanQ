@@ -1,24 +1,30 @@
-# Integrasi `last30days-skill` untuk CuanQ
+# Integrasi `last30days-skill` untuk CuanQ (v1.3)
 
-Folder ini disiapkan sebagai tempat instalasi skill eksternal **`mvanhorn/last30days-skill`** untuk mendukung riset sinyal pasar global/remote di **Modul 3 (Hybrid Trend Radar)**.
+CuanQ secara otomatis mendukung skill **`mvanhorn/last30days-skill` (v4.x)** baik yang terpasang **secara global** (`~/.gemini/config/skills/last30days/`) maupun **secara lokal** di folder workspace ini.
 
-## Cara Instalasi (Opsional namun Direkomendasikan untuk Pasar Global/Remote)
+## Verifikasi Instalasi Otomatis
 
-1. Clone repositori sumber ke direktori ini:
-   ```powershell
-   git clone https://github.com/mvanhorn/last30days-skill.git .agent/skills/last30days-tmp
-   Copy-Item -Recurse -Force .agent/skills/last30days-tmp/* .agent/skills/last30days/
-   Remove-Item -Recurse -Force .agent/skills/last30days-tmp
-   ```
-2. Konfigurasikan environment variable / API key yang dibutuhkan oleh `last30days.py` pada file `.env` di root workspace (jangan pernah commit `.env` ke Git).
-3. Verifikasi keberadaan skrip utama di `.agent/skills/last30days/scripts/last30days.py`.
+Jalankan perintah berikut dari root workspace CuanQ untuk mendeteksi `last30days.py` secara otomatis:
 
-## Mode Auto-Fallback (Tanpa API Key / Pasar Lokal Indonesia)
+```powershell
+uv run python scripts/signal_filter.py --locate-last30days
+```
 
-Jika `last30days.py` belum terpasang, terkena *rate limit*, atau pengguna berfokus ke pasar Indonesia, **CuanQ tidak akan berhenti bekerja**:
-- **Wan** secara otomatis mengaktifkan mode `web_search_fallback` dengan mengumpulkan sinyal pasar lokal/global via *web search* terstruktur.
-- Data hasil riset diformat sesuai skema JSON yang dapat dilihat melalui perintah:
-  ```powershell
-  python scripts/signal_filter.py --sample-schema
-  ```
-- Seluruh sinyal tetap diproses secara deterministik oleh `scripts/signal_filter.py` untuk menerapkan filter anti-lagging dan aturan tampilan **Portfolio 2+1** (`2 EVERGREEN_DEMAND + 1 EARLY_RISING_3_7D`).
+Jika sudah terpasang secara global (seperti di `~/.gemini/config/skills/last30days/scripts/last30days.py`), **kamu tidak perlu meng-clone ulang** ke dalam repo CuanQ.
+
+## Alur Integrasi Native dengan `signal_filter.py`
+
+`scripts/signal_filter.py` v1.3 secara native dapat membaca output `--emit=json` milik `last30days v4.x` (baik format `Report` dengan `ranked_candidates`/`items_by_source` maupun `DiscoveryReport` dengan `topics`), sekaligus menggabungkannya dengan sinyal pasar lokal Indonesia dalam satu perintah:
+
+```powershell
+uv run python scripts/signal_filter.py `
+  --input .tmp/last30days_signals.json `
+  --input .tmp/local_signals.json `
+  --deadline-days 30 `
+  --risk-tolerance low `
+  --market-scope hybrid
+```
+
+## Mode Auto-Fallback
+
+Jika `last30days.py` belum dikonfigurasi, terkena *rate limit*, atau pengguna berfokus ke pasar Indonesia, **Wan** tetap dapat menjalankan `signal_filter.py` hanya dengan input JSON terstruktur dari *web search* lokal (`uv run python scripts/signal_filter.py --sample-schema`).

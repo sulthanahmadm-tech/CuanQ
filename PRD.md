@@ -1,10 +1,10 @@
-# Product Requirements Document (PRD): CuanQ v1.2
+# Product Requirements Document (PRD): CuanQ v1.3
 
 | Atribut | Detail |
 | :--- | :--- |
 | **Nama Produk** | CuanQ |
 | **Persona Agent** | **Wan** (Personal Business & Execution Assistant) |
-| **Versi Dokumen** | 1.2 (Local-First Antigravity Edition — Dreamer + Critic Hardened) |
+| **Versi Dokumen** | 1.3 (Local-First Antigravity Edition — 100% Critic-Clean) |
 | **Status** | Ready for Execution |
 | **Target Pengguna** | Individu yang membutuhkan akselerasi pendapatan (*side hustle* / *micro-business* / *remote freelancing*) berbasis keahlian, aset yang dimiliki, dan sinyal pasar aktual (Hybrid: Lokal Indonesia + Global Remote). |
 
@@ -44,9 +44,10 @@ CuanQ/
 ├── context_drop/
 │   └── README.md                           # Folder dropzone (CV, portofolio, catatan) + aturan privasi PII
 └── scripts/
+    ├── pii_sanitizer.py                    # Sanitasi PII deterministik context_drop/ & audit gate user_profile.json
     ├── finance_calc.py                     # Two-Stage Reality-Check: Pre-Check, Unit Economics, Capacity, Cashflow & Ramp-up
-    ├── signal_filter.py                    # Filter sinyal Hybrid (last30days + fallback) + Buying Intent + Portfolio 2+1
-    └── progress_tracker.py                 # CLI init/log/pivot/status/render untuk SSoT JSON & pemicu Pivot Loop
+    ├── signal_filter.py                    # Native adapter last30days v4.x + Hybrid multi-input + Buying Intent + Portfolio 2+1
+    └── progress_tracker.py                 # CLI init/smoke-test/log/pivot/complete/status/render & Adaptive Re-Plan
 ```
 
 ### Pembagian Peran Komponen (Brain vs. Tools)
@@ -61,11 +62,11 @@ CuanQ/
 
 ## 3. Spesifikasi Fungsional (Modul 0 – Modul 5)
 
-### Modul 0: Cold Start Onboarding & Auto-Context Ingestion
-* Saat `memory/user_profile.json` bernilai `"initialized": false`, Wan otomatis memindai folder `context_drop/`.
-* Jika ditemukan dokumen (CV, portofolio, catatan), Wan mengekstrak *skill*, pengalaman, bahasa, dan aset — **wajib menyaring dan tidak menyimpan PII sensitif** (NIK, alamat lengkap, nomor HP/WA pribadi, nomor rekening).
-* Wan menampilkan **Sapaan Cold Start** berisi 5 poin ringkas untuk melengkapi data yang belum tersedia (keahlian/hobi, modal tunai, waktu luang harian, perangkat/aset/jaringan hangat, dan target cuan terdekat + preferensi pasar lokal/global).
-* Seluruh data disimpan permanen ke `memory/user_profile.json` dengan `"initialized": true`.
+### Modul 0: Cold Start Onboarding & Deterministic PII-Safe Ingestion
+* Saat `memory/user_profile.json` bernilai `"initialized": false`, Wan wajib menjalankan `uv run python scripts/pii_sanitizer.py scan-dir` untuk memindai dan meredaksi PII sensitif (NIK, NPWP, nomor HP/WA, email pribadi, nomor rekening, dan alamat rumah lengkap) dari file di `context_drop/` (`.md`, `.txt`, `.csv`, `.json`, `.docx`). Untuk file `.pdf`, hasil bacaannya disaring via `pii_sanitizer.py sanitize --stdin`.
+* Wan mengekstrak *skill*, pengalaman, bahasa, *unfair advantages*, dan aset hanya dari teks yang sudah disanitasi.
+* Wan menampilkan **Sapaan Cold Start** berisi 5 poin ringkas untuk melengkapi data yang belum tersedia.
+* Setelah menulis `memory/user_profile.json` (`"initialized": true`), Wan wajib menjalankan `uv run python scripts/pii_sanitizer.py verify-profile` sebagai gerbang audit deterministik (exit code `0` = bersih).
 
 ### Modul 1: Profiler, Unfair Advantage & Network Mapper
 Parameter utama `memory/user_profile.json`:
@@ -80,9 +81,9 @@ Parameter utama `memory/user_profile.json`:
 * Jika **`REALISTIC`** atau **`STRETCH_COMPATIBLE`**, Wan melanjutkan ke Modul 3 dengan catatan bahwa kelayakan final akan dikunci pada **Stage 2** di Modul 4.
 
 ### Modul 3: Hybrid Early-Rising & Evergreen Trend Radar
-* **Sumber Data Berlapis (Hybrid):**
-  1. Menjalankan `last30days.py` (jika terpasang & terkonfigurasi) untuk sinyal global/remote (Reddit, X, HN, YouTube).
-  2. Menjalankan *web search* terarah untuk sinyal tren, kebutuhan pelanggan, dan harga aktual pasar Indonesia (serta berfungsi sebagai **auto-fallback** terstruktur jika `last30days.py` gagal atau belum memiliki API key).
+* **Sumber Data Berlapis (Hybrid Native `last30days v4.x` + Lokal Indonesia):**
+  1. Mendeteksi lokasi instalasi `last30days.py` (workspace maupun global `~/.gemini/config/skills/last30days/scripts/last30days.py`) via `uv run python scripts/signal_filter.py --locate-last30days`, lalu menjalankan `--emit=json` untuk menarik sinyal global/remote.
+  2. Menggabungkan output JSON asli `last30days` secara langsung dengan JSON hasil *web search* pasar Indonesia melalui multi-input `signal_filter.py --input .tmp/last30days.json --input .tmp/local_signals.json` (atau otomatis fallback penuh ke *web search* terstruktur bila `last30days` gagal/rate-limited).
 * **Skoring Deterministik (`scripts/signal_filter.py`):**
   * Mengklasifikasikan sinyal berdasarkan `age_days`, `velocity_per_day`, `buying_intent_score` (bukti orang mencari jasa/bertanya harga), dan `supply_gap_score`:
     * **`EARLY_RISING_3_7D`**: Usia 3–7 hari dengan lonjakan traksi tinggi dan suplai solusi rendah.

@@ -15,19 +15,27 @@ Gunakan SOP ini sebagai panduan operasional wajib untuk setiap fase kerja **Wan*
 
 ---
 
-## Modul 0 & 1: Cold Start Onboarding & Profiling
+## Modul 0 & 1: Cold Start Onboarding, PII Gate & Profiling
 
-1. Baca `memory/user_profile.json`.
+1. Baca `memory/user_profile.json` dan `memory/playbook_library.json`.
 2. Jika `"initialized": false`:
-   - Cek isi folder `context_drop/` (abaikan `README.md`). Ekstrak `skills`, `interests`, `assets`, `languages`, dan pengalaman kerja/pendidikan dari file yang ditemukan.
-   - **PII Guard:** Buang semua informasi pribadi sensitif (NIK, alamat lengkap, nomor telepon, rekening bank, email pribadi) sebelum menulis ke JSON.
+   - Jalankan pemindaian & redaksi PII deterministik atas `context_drop/`:
+     ```powershell
+     uv run python scripts/pii_sanitizer.py scan-dir
+     ```
+   - Jika ada file `.pdf` berstatus `NEEDS_AGENT_READ_THEN_SANITIZE`, baca dengan tool `read_file` lalu saring ringkasannya via `uv run python scripts/pii_sanitizer.py sanitize --stdin`.
+   - Ekstrak `skills`, `interests`, `assets`, `unfair_advantages`, `languages`, dan `warm_network` hanya dari teks yang sudah disanitasi.
    - Ajukan maksimal **5 pertanyaan ringkas** hanya untuk field yang masih kosong:
-     1. Skill utama / hobi monetisasi + kemampuan bahasa (`id`, `en`).
+     1. Skill utama / hobi monetisasi, *unfair advantage* unik, & kemampuan bahasa (`id`, `en`).
      2. Modal uang tunai siap pakai (`liquid_capital_idr`).
      3. Jam luang bersih per hari (`daily_available_hours`).
-     4. Aset fisik/digital, jaringan hangat (`warm_network`), & kanal pembayaran (`payment_rails`).
+     4. Aset fisik/digital, peta jaringan hangat (`warm_network`), & kanal pembayaran (`payment_rails`).
      5. Target cuan + tenggat waktu + toleransi risiko (`low`/`medium`/`high`) + cakupan pasar (`local`/`global`/`hybrid`).
-   - Simpan hasil terstruktur ke `memory/user_profile.json` dengan `"initialized": true` dan `"last_updated": "YYYY-MM-DD"`.
+   - Simpan hasil terstruktur ke `memory/user_profile.json` dengan `"initialized": true` dan `"last_updated": "YYYY-MM-DD"`, lalu **wajib** jalankan gerbang audit PII:
+     ```powershell
+     uv run python scripts/pii_sanitizer.py verify-profile
+     ```
+     *(Harus mengembalikan exit code `0` / `"clean": true` sebelum lanjut ke Modul 2.)*
 
 ---
 
@@ -55,23 +63,28 @@ python scripts/finance_calc.py stage1 `
 
 ## Modul 3: Hybrid Early-Rising & Evergreen Trend Radar
 
-### Langkah 3.1 — Pengumpulan Sinyal (Hybrid + Auto-Fallback)
-1. **Cek `last30days` (Global/Remote):** Jika `.agent/skills/last30days/scripts/last30days.py` tersedia dan API key aktif, jalankan untuk keyword irisan skill pengguna dan simpan outputnya ke `.tmp/raw_signals.json`.
+### Langkah 3.1 — Pengumpulan Sinyal (Hybrid Native `last30days` + Lokal Indonesia)
+1. **Deteksi Otomatis `last30days.py` (Global maupun Workspace):**
+   ```powershell
+   uv run python scripts/signal_filter.py --locate-last30days
+   ```
+   Jika `"installed": true` (misal terdeteksi di `~/.gemini/config/skills/last30days/scripts/last30days.py`), ikuti prosedur skill `last30days` dan simpan output JSON mesin (`--emit=json`) ke `.tmp/last30days_signals.json`.
 2. **Sinyal Lokal Indonesia & Auto-Fallback:** Lakukan *web search* terarah untuk menangkap:
    - Keluhan/permintaan aktif pasar Indonesia (mis. `"butuh jasa ..."`, `"cari vendor ..."`, tren UMKM/TikTok/Shopee/IG 7 hari terakhir).
-   - Sinyal global/remote tambahan jika `last30days.py` belum terpasang, gagal, atau tidak memiliki API key.
-   - Format seluruh sinyal ke dalam file JSON `.tmp/signals_input.json` (cek skema dengan `python scripts/signal_filter.py --sample-schema`).
+   - Format sinyal lokal ke `.tmp/local_signals.json` sesuai skema (`uv run python scripts/signal_filter.py --sample-schema`).
 
-### Langkah 3.2 — Skoring Deterministik & Portfolio 2+1
-Jalankan `scripts/signal_filter.py`:
+### Langkah 3.2 — Skoring Deterministik & Merge Hybrid Portfolio 2+1
+Jalankan `scripts/signal_filter.py` (mendukung multi-input `--input` untuk menggabungkan output asli `last30days` + sinyal lokal Indonesia secara bersamaan):
 
 ```powershell
-python scripts/signal_filter.py `
-  --input .tmp/signals_input.json `
+uv run python scripts/signal_filter.py `
+  --input .tmp/last30days_signals.json `
+  --input .tmp/local_signals.json `
   --deadline-days 30 `
   --risk-tolerance medium `
   --market-scope hybrid
 ```
+*(Jika `last30days` gagal/tidak mengembalikan hasil, cukup berikan `--input .tmp/local_signals.json`.)*
 
 ### Langkah 3.3 — Aturan Penyajian Output Modul 3
 - Gunakan array `recommended_portfolio` dari output skrip.
